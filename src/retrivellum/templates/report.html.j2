@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Retrivellum Regression Report — {{ verdict }}</title>
+  <style>
+    :root {
+      --bg: #f7f8fa;
+      --surface: #ffffff;
+      --surface-alt: #f1f4f8;
+      --border: #d8dee8;
+      --text: #111827;
+      --muted: #4b5563;
+      --accent: #1d4ed8;
+      --pass: #0f766e;
+      --pass-bg: #ccfbf1;
+      --fail: #b91c1c;
+      --fail-bg: #fee2e2;
+      --warn: #b45309;
+      --warn-bg: #fef3c7;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 24px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      line-height: 1.5;
+    }
+    .container { max-width: 1200px; margin: 0 auto; }
+    header {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 20px 24px;
+      margin-bottom: 20px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+    }
+    .brand h1 { margin: 0; font-size: 1.5rem; letter-spacing: -0.02em; }
+    .brand p { margin: 4px 0 0; color: var(--muted); font-size: 0.92rem; }
+    .badge {
+      display: inline-block;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      letter-spacing: 0.03em;
+    }
+    .badge-PASS { background: var(--pass-bg); color: var(--pass); }
+    .badge-FAIL { background: var(--fail-bg); color: var(--fail); }
+    .badge-INCONCLUSIVE, .badge-COMPARISON { background: var(--warn-bg); color: var(--warn); }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px 16px;
+    }
+    .card .label { color: var(--muted); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; }
+    .card .value { font-size: 1.4rem; font-weight: 700; margin-top: 4px; }
+    section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 18px 22px;
+      margin-bottom: 20px;
+    }
+    h2 { margin: 0 0 12px; font-size: 1.15rem; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { background: var(--surface-alt); font-weight: 600; color: var(--text); }
+    code { font-family: var(--mono); font-size: 0.84em; background: var(--surface-alt); padding: 1px 5px; border-radius: 4px; }
+    .delta-pos { color: var(--pass); font-weight: 600; }
+    .delta-neg { color: var(--fail); font-weight: 600; }
+    .controls { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; align-items: center; }
+    .filter-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 6px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+    .filter-btn.active { background: var(--accent); color: #ffffff; border-color: var(--accent); }
+    .search-input {
+      flex: 1;
+      min-width: 220px;
+      padding: 7px 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.9rem;
+    }
+    details.query-item {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-bottom: 10px;
+      padding: 10px 14px;
+      background: var(--surface);
+    }
+    details.query-item summary {
+      cursor: pointer;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      font-weight: 600;
+    }
+    .status-pill {
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+    .status-regressed, .status-system_error, .status-evaluation_error { background: var(--fail-bg); color: var(--fail); }
+    .status-improved { background: var(--pass-bg); color: var(--pass); }
+    .status-unchanged { background: var(--surface-alt); color: var(--muted); }
+    .status-missing_baseline, .status-missing_candidate, .status-incomparable { background: var(--warn-bg); color: var(--warn); }
+    .cov-bar-wrap { width: 140px; height: 10px; background: var(--surface-alt); border-radius: 999px; overflow: hidden; display: inline-block; vertical-align: middle; }
+    .cov-bar-fill { height: 100%; background: var(--accent); }
+    .finding-box {
+      border-left: 4px solid var(--fail);
+      background: var(--surface-alt);
+      padding: 8px 12px;
+      margin: 8px 0;
+      border-radius: 0 6px 6px 0;
+      font-size: 0.88rem;
+    }
+    .finding-box.sev-medium, .finding-box.sev-low, .finding-box.sev-info { border-left-color: var(--warn); }
+    ul.clean { margin: 6px 0; padding-left: 20px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <h1>Retrivellum Regression Report</h1>
+        <p>Every retrieval change. Explained. | Baseline: <code>{{ report.baseline_manifest.run_id }}</code> -> Candidate: <code>{{ report.candidate_manifest.run_id }}</code></p>
+      </div>
+      <div>
+        <span class="badge badge-{{ verdict }}">{{ verdict }}</span>
+      </div>
+    </header>
+
+    {% if gate_summary %}
+    <section>
+      <h2>Quality Gate Verdict</h2>
+      <p>{{ gate_summary }}</p>
+      {% if violations %}
+      <ul class="clean">
+        {% for v in violations %}
+        <li><strong>[{{ v.severity | upper }}] <code>{{ v.rule }}</code>:</strong> {{ v.message }}</li>
+        {% endfor %}
+      </ul>
+      {% endif %}
+    </section>
+    {% endif %}
+
+    <div class="grid">
+      <div class="card">
+        <div class="label">Evaluated Coverage</div>
+        <div class="value">{{ report.evaluated_cases }} / {{ report.total_cases }} ({{ "%.1f"|format(report.case_coverage * 100) }}%)</div>
+      </div>
+      <div class="card">
+        <div class="label">Regressed Queries</div>
+        <div class="value delta-neg">{{ report.status_counts.get("regressed", 0) }}</div>
+      </div>
+      <div class="card">
+        <div class="label">Improved Queries</div>
+        <div class="value delta-pos">{{ report.status_counts.get("improved", 0) }}</div>
+      </div>
+      <div class="card">
+        <div class="label">Diagnostic Findings</div>
+        <div class="value">{{ report.diagnostics | length }}</div>
+      </div>
+      <div class="card">
+        <div class="label">P95 Latency (ms)</div>
+        <div class="value">
+          {{ "%.1f"|format(report.baseline_operational.p95_latency_ms) if report.baseline_operational.p95_latency_ms is not none else "—" }}
+          ->
+          {{ "%.1f"|format(report.candidate_operational.p95_latency_ms) if report.candidate_operational.p95_latency_ms is not none else "—" }}
+        </div>
+      </div>
+    </div>
+
+    {% if config_changed %}
+    <section>
+      <h2>Pipeline Configuration Differences</h2>
+      <table>
+        <thead>
+          <tr><th>Field</th><th>Baseline</th><th>Candidate</th></tr>
+        </thead>
+        <tbody>
+          {% for row in config_changed %}
+          <tr><td><code>{{ row.field }}</code></td><td><code>{{ row.baseline }}</code></td><td><code>{{ row.candidate }}</code></td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </section>
+    {% endif %}
+
+    <section>
+      <h2>Aggregate Metrics</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Metric</th>
+            <th>Measurement</th>
+            <th>Unit</th>
+            <th>Baseline</th>
+            <th>Candidate</th>
+            <th>Delta</th>
+            <th>95% Bootstrap CI</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for name, d in report.aggregate_deltas.items() | sort %}
+          <tr>
+            <td><code>{{ name }}</code></td>
+            <td><code>{{ d.measurement_kind }}</code></td>
+            <td><code>{{ d.relevance_unit }}</code></td>
+            <td>{{ "%.4f"|format(d.baseline_value) if d.baseline_value is not none else "—" }}</td>
+            <td>{{ "%.4f"|format(d.candidate_value) if d.candidate_value is not none else "—" }}</td>
+            <td class="{{ 'delta-pos' if (d.absolute_delta is not none and d.absolute_delta > 0) else ('delta-neg' if (d.absolute_delta is not none and d.absolute_delta < 0) else '') }}">
+              {{ "%+.4f"|format(d.absolute_delta) if d.absolute_delta is not none else "—" }}
+            </td>
+            <td>
+              {% if d.ci_lower is not none and d.ci_upper is not none %}
+                [{{ "%+.4f"|format(d.ci_lower) }}, {{ "%+.4f"|format(d.ci_upper) }}]
+              {% else %}
+                —
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </section>
+
+    <section>
+      <h2>Per-Query Inspection ({{ queries | length }})</h2>
+      <div class="controls">
+        <button type="button" class="filter-btn active" data-filter="all">All</button>
+        <button type="button" class="filter-btn" data-filter="regressed">Regressed</button>
+        <button type="button" class="filter-btn" data-filter="improved">Improved</button>
+        <button type="button" class="filter-btn" data-filter="unchanged">Unchanged</button>
+        <input type="search" id="query-search" class="search-input" placeholder="Filter by query ID, question, or tag..." aria-label="Filter queries" />
+      </div>
+
+      <div id="query-list">
+        {% for q in queries %}
+        <details class="query-item" data-status="{{ q.status }}" data-search="{{ q.query_id }} {{ q.question }} {{ q.tags | join(' ') }}">
+          <summary>
+            <span>
+              <code>{{ q.query_id }}</code> — {{ q.question or "(no question recorded)" }}
+            </span>
+            <span>
+              {% if q.cov_delta is not none %}
+                <span style="font-size:0.84rem; color: var(--muted);">Evidence: {{ "%.0f"|format((q.base_cov or 0) * 100) }}% -> {{ "%.0f"|format((q.cand_cov or 0) * 100) }}%</span>
+              {% endif %}
+              <span class="status-pill status-{{ q.status }}">{{ q.status }}</span>
+            </span>
+          </summary>
+
+          <div style="margin-top: 10px;">
+            {% if q.findings %}
+              <h4>Stage Diagnostics</h4>
+              {% for f in q.findings %}
+              <div class="finding-box sev-{{ f.severity }}">
+                <strong>[{{ f.severity | upper }}] <code>{{ f.category }}</code> (stage: <code>{{ f.stage }}</code>, confidence: {{ "%.2f"|format(f.confidence) }})</strong><br />
+                <strong>Observed:</strong> {{ f.observed }}<br />
+                {% if f.hypothesis %}<strong>Hypothesis:</strong> {{ f.hypothesis }}<br />{% endif %}
+                <strong>Next:</strong> {{ f.next }}
+              </div>
+              {% endfor %}
+            {% endif %}
+
+            {% if q.spans %}
+              <h4>Expected Evidence Span Coverage</h4>
+              <table>
+                <thead><tr><th>Document</th><th>Span</th><th>Baseline</th><th>Candidate</th><th>Status</th><th>Uncovered Subspans</th></tr></thead>
+                <tbody>
+                  {% for sp in q.spans %}
+                  <tr>
+                    <td><code>{{ sp.document_id }}</code> ({{ sp.document_version }})</td>
+                    <td><code>[{{ sp.start_offset }}, {{ sp.end_offset }})</code></td>
+                    <td>
+                      <span class="cov-bar-wrap"><span class="cov-bar-fill" style="width: {{ (sp.baseline_coverage * 100)|int }}%;"></span></span>
+                      {{ "%.0f"|format(sp.baseline_coverage * 100) }}%
+                    </td>
+                    <td>
+                      <span class="cov-bar-wrap"><span class="cov-bar-fill" style="width: {{ (sp.candidate_coverage * 100)|int }}%;"></span></span>
+                      {{ "%.0f"|format(sp.candidate_coverage * 100) }}%
+                    </td>
+                    <td><code>{{ sp.status }}</code></td>
+                    <td><code>{{ sp.uncovered }}</code></td>
+                  </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            {% endif %}
+
+            {% if q.links %}
+              <h4>Chunk-Independent Alignment Links</h4>
+              <table>
+                <thead><tr><th>Class</th><th>Doc</th><th>Baseline Chunks</th><th>Candidate Chunks</th><th>Method</th><th>Verified</th></tr></thead>
+                <tbody>
+                  {% for lk in q.links %}
+                  <tr>
+                    <td><code>{{ lk.classification }}</code></td>
+                    <td><code>{{ lk.document_id }}</code></td>
+                    <td><code>{{ lk.baseline_chunks }}</code></td>
+                    <td><code>{{ lk.candidate_chunks }}</code></td>
+                    <td><code>{{ lk.method }}</code> ({{ "%.2f"|format(lk.confidence) }})</td>
+                    <td>{{ "Yes" if lk.verified else "Approx" }}</td>
+                  </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            {% endif %}
+
+            {% if q.transitions %}
+              <h4>Stage Ranking Transitions</h4>
+              <table>
+                <thead><tr><th>Document</th><th>Base Ret</th><th>Cand Ret</th><th>Cand Rerank</th><th>Cand Ctx</th><th>Rank Delta</th><th>Flags</th></tr></thead>
+                <tbody>
+                  {% for tr in q.transitions %}
+                  <tr>
+                    <td><code>{{ tr.document_id }}</code></td>
+                    <td>{{ tr.base_rank or "—" }}</td>
+                    <td>{{ tr.cand_rank or "—" }}</td>
+                    <td>{{ tr.cand_rerank or "—" }}</td>
+                    <td>{{ tr.cand_ctx or "—" }}</td>
+                    <td>{{ "%+d"|format(tr.delta) if tr.delta is not none else "—" }}</td>
+                    <td>
+                      {% if tr.rerank_dropped %}<code>rerank_dropped</code>{% endif %}
+                      {% if tr.ctx_truncated %}<code>ctx_truncated</code>{% endif %}
+                    </td>
+                  </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            {% endif %}
+          </div>
+        </details>
+        {% endfor %}
+      </div>
+    </section>
+
+    {% if limitations %}
+    <section>
+      <h2>Known Limitations &amp; Compatibility Notes</h2>
+      <ul class="clean">
+        {% for lim in limitations %}
+        <li>{{ lim }}</li>
+        {% endfor %}
+      </ul>
+    </section>
+    {% endif %}
+  </div>
+
+  <script>
+    (function () {
+      var activeFilter = "all";
+      var buttons = document.querySelectorAll(".filter-btn");
+      var searchInput = document.getElementById("query-search");
+      var items = document.querySelectorAll(".query-item");
+
+      function applyFilters() {
+        var term = (searchInput && searchInput.value ? searchInput.value : "").toLowerCase();
+        items.forEach(function (el) {
+          var status = el.getAttribute("data-status") || "";
+          var text = (el.getAttribute("data-search") || "").toLowerCase();
+          var matchesFilter = activeFilter === "all" || status === activeFilter;
+          var matchesSearch = !term || text.indexOf(term) !== -1;
+          el.style.display = matchesFilter && matchesSearch ? "" : "none";
+        });
+      }
+
+      buttons.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          buttons.forEach(function (b) { b.classList.remove("active"); });
+          btn.classList.add("active");
+          activeFilter = btn.getAttribute("data-filter") || "all";
+          applyFilters();
+        });
+      });
+
+      if (searchInput) {
+        searchInput.addEventListener("input", applyFilters);
+      }
+    })();
+  </script>
+</body>
+</html>
