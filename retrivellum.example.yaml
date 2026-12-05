@@ -1,0 +1,31 @@
+version: 1
+
+comparison:
+  require_matching_dataset: true
+  require_matching_corpus: true
+  minimum_case_coverage: 0.95
+
+metrics:
+  recall_at_5:
+    direction: higher
+    max_absolute_drop: 0.03
+
+  mrr:
+    direction: higher
+    max_absolute_drop: 0.05
+
+  evidence_coverage:
+    direction: higher
+    max_absolute_drop: 0.02
+
+  p95_latency_ms:
+    direction: lower
+    max_relative_increase: 0.20
+
+critical_cases:
+  tags:
+    - critical
+  fail_on_evidence_loss: true
+
+gate:
+  fail_on_inconclusive: true
