@@ -11,6 +11,10 @@ from retrivellum.evaluation.generation import (
     normalized_token_f1,
 )
 from retrivellum.evaluation.operational import OperationalSummary, compute_operational_metrics
+from retrivellum.evaluation.ragas_adapter import (
+    SUPPORTED_RAGAS_METRICS,
+    RagasEvaluationAdapter,
+)
 from retrivellum.evaluation.retrieval import (
     DEFAULT_K,
     aggregate_retrieval_metrics,
@@ -37,8 +41,10 @@ from retrivellum.evaluation.statistics import (
 
 __all__ = [
     "DEFAULT_K",
+    "SUPPORTED_RAGAS_METRICS",
     "OperationalSummary",
     "PairedComparisonStats",
+    "RagasEvaluationAdapter",
     "abstention_accuracy",
     "aggregate_retrieval_metrics",
     "average_precision",
