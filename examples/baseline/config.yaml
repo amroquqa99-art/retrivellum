@@ -1,0 +1,16 @@
+version: 1
+run_id: baseline-hybrid-v1
+dataset_path: ../../datasets/synthetic/dataset.jsonl
+corpus_path: ../../datasets/synthetic/corpus.jsonl
+output_path: baseline.json
+retrieval_strategy: hybrid
+chunk_size: 260
+chunk_overlap: 60
+top_k: 5
+use_reranker: true
+rerank_top_k: 4
+max_context_chunks: 4
+generation_mode: deterministic_mock
+embedding_model: retrivellum-deterministic-hash-v1
+generation_model: retrivellum-deterministic-extractive-v1
+prompt_template_version: v1
