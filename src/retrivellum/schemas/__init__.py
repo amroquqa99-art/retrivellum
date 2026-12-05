@@ -1,0 +1,67 @@
+"""Public schema exports for Retrivellum."""
+
+from retrivellum.schemas.comparison import (
+    ComparisonCompatibility,
+    MetricDelta,
+    PipelineConfigDiff,
+    QueryComparisonStatus,
+    RunManifest,
+)
+from retrivellum.schemas.dataset import (
+    OFFSET_CONVENTION,
+    DatasetManifest,
+    EvaluationCase,
+    EvidenceSpan,
+    compute_dataset_hash,
+)
+from retrivellum.schemas.export import SCHEMA_MODELS, export_all_json_schemas, export_json_schema
+from retrivellum.schemas.trace import (
+    TRACE_SCHEMA_VERSION,
+    ChunkingConfig,
+    ContextItem,
+    CostEstimate,
+    EvaluationScoreRecord,
+    MeasurementKind,
+    PipelineProvenance,
+    QueryTrace,
+    RelevanceUnit,
+    RetrievedCandidate,
+    RunTrace,
+    StageDurations,
+    TokenUsage,
+    TraceError,
+    TraceStage,
+    are_similarity_scores_comparable,
+)
+
+__all__ = [
+    "OFFSET_CONVENTION",
+    "SCHEMA_MODELS",
+    "TRACE_SCHEMA_VERSION",
+    "ChunkingConfig",
+    "ComparisonCompatibility",
+    "ContextItem",
+    "CostEstimate",
+    "DatasetManifest",
+    "EvaluationCase",
+    "EvaluationScoreRecord",
+    "EvidenceSpan",
+    "MeasurementKind",
+    "MetricDelta",
+    "PipelineConfigDiff",
+    "PipelineProvenance",
+    "QueryComparisonStatus",
+    "QueryTrace",
+    "RelevanceUnit",
+    "RetrievedCandidate",
+    "RunManifest",
+    "RunTrace",
+    "StageDurations",
+    "TokenUsage",
+    "TraceError",
+    "TraceStage",
+    "are_similarity_scores_comparable",
+    "compute_dataset_hash",
+    "export_all_json_schemas",
+    "export_json_schema",
+]
