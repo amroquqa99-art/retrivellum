@@ -1,0 +1,146 @@
+[build-system]
+requires = ["hatchling>=1.26.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "retrivellum"
+version = "0.1.0"
+description = "Every retrieval change. Explained. An open-source, framework-independent RAG regression testing and debugging toolkit."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.11"
+authors = [
+  { name = "Jerome Prince" }
+]
+keywords = [
+  "rag",
+  "retrieval-augmented-generation",
+  "regression-testing",
+  "evaluation",
+  "llmops",
+  "information-retrieval",
+  "observability",
+]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: Developers",
+  "License :: OSI Approved :: MIT License",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Software Development :: Quality Assurance",
+  "Topic :: Software Development :: Testing",
+  "Typing :: Typed",
+]
+dependencies = [
+  "jinja2>=3.1.4",
+  "numpy>=2.0.0",
+  "pydantic>=2.10.0",
+  "pyyaml>=6.0.2",
+  "rich>=13.9.0",
+  "scipy>=1.14.0",
+  "typer>=0.15.0",
+]
+
+[project.optional-dependencies]
+rag = [
+  "litellm>=1.55.0",
+  "qdrant-client>=1.12.0",
+  "rank-bm25>=0.2.2",
+  "sentence-transformers>=3.3.0",
+]
+eval = [
+  "ragas>=0.2.0",
+]
+all = [
+  "litellm>=1.55.0",
+  "qdrant-client>=1.12.0",
+  "ragas>=0.2.0",
+  "rank-bm25>=0.2.2",
+  "sentence-transformers>=3.3.0",
+]
+
+[project.scripts]
+retrivellum = "retrivellum.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/jeromeprince777/retrivellum"
+Repository = "https://github.com/jeromeprince777/retrivellum"
+Issues = "https://github.com/jeromeprince777/retrivellum/issues"
+Changelog = "https://github.com/jeromeprince777/retrivellum/blob/main/CHANGELOG.md"
+
+[dependency-groups]
+dev = [
+  "pyright>=1.1.390",
+  "pytest>=8.3.0",
+  "pytest-cov>=6.0.0",
+  "ruff>=0.8.0",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/retrivellum"]
+
+[tool.hatch.build.targets.sdist]
+include = [
+  "/src",
+  "/tests",
+  "/datasets",
+  "/examples",
+  "/docs",
+  "/README.md",
+  "/LICENSE",
+  "/CHANGELOG.md",
+  "/retrivellum.example.yaml",
+]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = [
+  "E",
+  "F",
+  "I",
+  "UP",
+  "B",
+  "SIM",
+  "RUF",
+]
+ignore = [
+  "B008",
+]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+
+[tool.pyright]
+pythonVersion = "3.11"
+typeCheckingMode = "standard"
+include = ["src", "tests"]
+strictListInference = true
+strictDictionaryInference = true
+strictSetInference = true
+reportUnusedImport = true
+reportUnusedVariable = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q --strict-markers"
+markers = [
+  "unit: fast deterministic unit tests",
+  "integration: cross-module and CLI integration tests",
+  "regression: security and regression verification tests",
+]
+
+[tool.coverage.run]
+source = ["src/retrivellum"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = false
