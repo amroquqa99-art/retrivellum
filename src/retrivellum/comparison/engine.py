@@ -8,6 +8,7 @@ from typing import Any
 from pydantic import BaseModel, ConfigDict, Field
 
 from retrivellum.alignment import QueryAlignmentResult, VersionOffsetMapper, align_query_evidence
+from retrivellum.comparison.diagnostics import DiagnosticFinding, diagnose_query_regression
 from retrivellum.comparison.ranking import QueryRankingDiff, compare_query_rankings
 from retrivellum.evaluation.generation import evaluate_query_generation
 from retrivellum.evaluation.operational import OperationalSummary, compute_operational_metrics
@@ -78,6 +79,7 @@ class QueryComparisonResult(BaseModel):
     ranking_diff: QueryRankingDiff | None = None
     baseline_errors: list[TraceError] = Field(default_factory=list)
     candidate_errors: list[TraceError] = Field(default_factory=list)
+    findings: list[DiagnosticFinding] = Field(default_factory=list)
     notes: list[str] = Field(default_factory=list)
 
 
@@ -98,6 +100,7 @@ class ComparisonReport(BaseModel):
     evaluated_cases: int = Field(ge=0)
     case_coverage: float = Field(ge=0.0, le=1.0)
     per_query: list[QueryComparisonResult] = Field(default_factory=list)
+    diagnostics: list[DiagnosticFinding] = Field(default_factory=list)
 
 
 def diff_pipeline_configs(baseline: RunTrace, candidate: RunTrace) -> PipelineConfigDiff:
@@ -460,24 +463,25 @@ def compare_runs(
             status = _classify_query_status(q_deltas, alignment)
 
         status_counts[status] = status_counts.get(status, 0) + 1
-        per_query.append(
-            QueryComparisonResult(
-                query_id=qid,
-                question=question,
-                tags=tags,
-                category=category,
-                answerable=answerable,
-                status=status,
-                baseline_metrics=b_metrics,
-                candidate_metrics=c_metrics,
-                metric_deltas=q_deltas,
-                alignment=alignment,
-                ranking_diff=ranking_diff,
-                baseline_errors=list(bq.errors),
-                candidate_errors=list(cq.errors),
-                notes=sorted(set(notes)),
-            )
+        q_result = QueryComparisonResult(
+            query_id=qid,
+            question=question,
+            tags=tags,
+            category=category,
+            answerable=answerable,
+            status=status,
+            baseline_metrics=b_metrics,
+            candidate_metrics=c_metrics,
+            metric_deltas=q_deltas,
+            alignment=alignment,
+            ranking_diff=ranking_diff,
+            baseline_errors=list(bq.errors),
+            candidate_errors=list(cq.errors),
+            notes=sorted(set(notes)),
         )
+        q_findings = diagnose_query_regression(q_result, case, bq, cq)
+        q_result = q_result.model_copy(update={"findings": q_findings})
+        per_query.append(q_result)
 
     aggregate_deltas: dict[str, MetricDelta] = {}
     for m_name, (b_vals, c_vals, m_kind, rel_unit) in sorted(metric_pairs.items()):
@@ -508,6 +512,7 @@ def compare_runs(
 
     total_cases = len(ordered_qids)
     coverage = (evaluated_cases / total_cases) if total_cases > 0 else 0.0
+    all_diagnostics = [finding for q_res in per_query for finding in q_res.findings]
 
     return ComparisonReport(
         baseline_manifest=build_run_manifest(baseline),
@@ -522,4 +527,5 @@ def compare_runs(
         evaluated_cases=evaluated_cases,
         case_coverage=round(coverage, 6),
         per_query=per_query,
+        diagnostics=all_diagnostics,
     )
