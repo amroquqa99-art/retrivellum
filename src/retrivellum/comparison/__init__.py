@@ -1,5 +1,12 @@
-"""Baseline vs. candidate comparison and ranking analysis."""
+"""Baseline vs. candidate comparison, ranking analysis, and regression diagnostics."""
 
+from retrivellum.comparison.diagnostics import (
+    DiagnosticCategory,
+    DiagnosticFinding,
+    SeverityLevel,
+    diagnose_comparison,
+    diagnose_query_regression,
+)
 from retrivellum.comparison.engine import (
     ComparisonOptions,
     ComparisonReport,
@@ -17,11 +24,16 @@ from retrivellum.comparison.ranking import (
 __all__ = [
     "ComparisonOptions",
     "ComparisonReport",
+    "DiagnosticCategory",
+    "DiagnosticFinding",
     "DocumentRankTransition",
     "QueryComparisonResult",
     "QueryRankingDiff",
+    "SeverityLevel",
     "check_comparison_compatibility",
     "compare_query_rankings",
     "compare_runs",
+    "diagnose_comparison",
+    "diagnose_query_regression",
     "diff_pipeline_configs",
 ]
