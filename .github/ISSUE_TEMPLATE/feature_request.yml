@@ -1,0 +1,29 @@
+name: Feature Request
+description: Propose a new capability, metric, adapter, or CLI enhancement
+title: "feat: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem Statement
+      description: What retrieval debugging or regression testing gap does this address?
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: Proposed Solution
+      description: Desired schema, metric, CLI flag, or diagnostic behavior.
+    validations:
+      required: true
+  - type: dropdown
+    id: dependencies
+    attributes:
+      label: Dependency Impact
+      options:
+        - Core offline deterministic (no new heavy deps)
+        - Optional extra ([rag] or [eval])
+        - Unsure
+    validations:
+      required: true
