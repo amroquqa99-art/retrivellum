@@ -3,8 +3,6 @@
 from __future__ import annotations
 
 import json
-import sqlite3
-from contextlib import closing
 from importlib import resources
 from pathlib import Path
 from typing import Literal
@@ -38,6 +36,7 @@ from retrivellum.reporters import (
 from retrivellum.schemas.dataset import EvaluationCase
 from retrivellum.schemas.trace import RunTrace
 from retrivellum.security.guards import SecurityGuardError
+from retrivellum.storage import HistoryStore
 from retrivellum.traces import TraceLoadError, load_run_trace, save_run_trace
 from retrivellum.version import __version__
 
@@ -270,6 +269,12 @@ def compare_cmd(
     allow_corpus_change: bool = typer.Option(
         False, "--allow-corpus-change", help="Allow comparing runs across modified corpus versions."
     ),
+    save_history: bool = typer.Option(
+        False, "--save-history", help="Persist comparison summary to local SQLite history."
+    ),
+    db_path: Path = typer.Option(
+        Path(".retrivellum/history.db"), "--db", help="Path to SQLite history DB."
+    ),
     json_output: bool = typer.Option(False, "--json", help="Print machine-readable JSON output."),
 ) -> None:
     """Compare baseline and candidate runs across metrics, evidence alignment, and diagnostics."""
@@ -280,6 +285,8 @@ def compare_cmd(
         dataset=dataset,
         allow_corpus_change=allow_corpus_change,
     )
+    if save_history:
+        HistoryStore(db_path).record_comparison(report)
     if output is not None:
         write_json_report(output, report)
     if json_output:
@@ -388,6 +395,12 @@ def gate_cmd(
     report_md: Path | None = typer.Option(
         None, "--report-md", help="Optional path to save Markdown summary."
     ),
+    save_history: bool = typer.Option(
+        False, "--save-history", help="Persist gate verdict to local SQLite history."
+    ),
+    db_path: Path = typer.Option(
+        Path(".retrivellum/history.db"), "--db", help="Path to SQLite history DB."
+    ),
     json_output: bool = typer.Option(False, "--json", help="Emit JSON gate verdict."),
 ) -> None:
     """Evaluate baseline vs. candidate against a YAML quality gate and return CI exit code."""
@@ -405,6 +418,8 @@ def gate_cmd(
         allow_corpus_change=loaded_policy.comparison.allow_corpus_change,
     )
     gate_res = evaluate_quality_gate(report, loaded_policy)
+    if save_history:
+        HistoryStore(db_path).record_comparison(report, gate_res)
 
     if report_html is not None:
         write_html_report(report_html, report, gate_res)
@@ -424,6 +439,7 @@ def history_cmd(
     db_path: Path = typer.Option(
         Path(".retrivellum/history.db"), "--db", help="Path to SQLite evaluation history DB."
     ),
+    verdict: str | None = typer.Option(None, "--verdict", help="Filter by verdict (PASS/FAIL)."),
     limit: int = typer.Option(20, "--limit", help="Maximum recent records to display."),
     json_output: bool = typer.Option(False, "--json", help="Emit JSON history rows."),
 ) -> None:
@@ -436,24 +452,8 @@ def history_cmd(
         return
 
     try:
-        with closing(sqlite3.connect(db_path)) as conn:
-            conn.row_factory = sqlite3.Row
-            tables = {
-                row[0]
-                for row in conn.execute(
-                    "SELECT name FROM sqlite_master WHERE type='table'"
-                ).fetchall()
-            }
-            if "comparisons" not in tables:
-                rows_list: list[dict[str, object]] = []
-            else:
-                rows = conn.execute(
-                    "SELECT id, created_at, baseline_run_id, candidate_run_id, "
-                    "verdict, case_coverage FROM comparisons ORDER BY id DESC LIMIT ?",
-                    (limit,),
-                ).fetchall()
-                rows_list = [dict(r) for r in rows]
-    except sqlite3.Error as exc:
+        rows_list = HistoryStore(db_path).list_comparisons(limit=limit, verdict=verdict)
+    except Exception as exc:
         typer.echo(f"Failed to read history database '{db_path}': {exc}", err=True)
         raise typer.Exit(code=EXIT_OPERATIONAL_FAILURE) from exc
 
