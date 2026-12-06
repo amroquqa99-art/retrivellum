@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 380" width="1200" height="380" role="img" aria-label="Retrivellum Hero Banner Light">
+  <title>Retrivellum — Every retrieval change. Explained.</title>
+  <defs>
+    <linearGradient id="hl-bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="55%" stop-color="#F8FAFC" />
+      <stop offset="100%" stop-color="#F1F5F9" />
+    </linearGradient>
+    <linearGradient id="hl-line" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#2563EB" />
+      <stop offset="100%" stop-color="#0D9488" />
+    </linearGradient>
+  </defs>
+  <style>
+    .hl-flow { stroke-dasharray: 6 6; animation: hlDash 2.8s linear infinite; }
+    .hl-alert { animation: hlAlert 2.4s ease-in-out infinite; }
+    @keyframes hlDash { to { stroke-dashoffset: -24; } }
+    @keyframes hlAlert { 0%, 100% { stroke-opacity: 0.6; } 50% { stroke-opacity: 1; } }
+    @media (prefers-reduced-motion: reduce) {
+      .hl-flow, .hl-alert { animation: none; }
+    }
+  </style>
+
+  <rect width="1200" height="380" rx="18" fill="url(#hl-bg)" stroke="#CBD5E1" stroke-width="1.5" />
+
+  <!-- Subtle architectural grid -->
+  <g stroke="#E2E8F0" stroke-width="1" opacity="0.75">
+    <path d="M0 95 H1200 M0 190 H1200 M0 285 H1200" />
+    <path d="M240 0 V380 M480 0 V380 M720 0 V380 M960 0 V380" />
+  </g>
+
+  <!-- Left: Brand & Value Prop -->
+  <g transform="translate(56, 58)">
+    <rect x="0" y="0" width="54" height="54" rx="13" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5" />
+    <rect x="10" y="11" width="34" height="7" rx="2.5" fill="#E2E8F0" />
+    <rect x="14" y="13" width="18" height="3" rx="1.5" fill="#2563EB" />
+    <rect x="10" y="23" width="15" height="7" rx="2.5" fill="#0D9488" />
+    <rect x="28" y="23" width="16" height="7" rx="2.5" fill="#0D9488" />
+    <rect x="10" y="35" width="19" height="7" rx="2.5" fill="#94A3B8" />
+    <rect x="32" y="35" width="12" height="7" rx="2.5" fill="#E11D48" />
+
+    <text x="72" y="38" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, sans-serif" font-size="40" font-weight="700" letter-spacing="-1.1" fill="#09090B">Retrivellum</text>
+    <text x="2" y="92" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, sans-serif" font-size="22" font-weight="600" fill="#0F766E">Every retrieval change. Explained.</text>
+    <text x="2" y="128" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, sans-serif" font-size="15" fill="#475569">Framework-independent RAG regression testing, Unicode source-span</text>
+    <text x="2" y="150" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, sans-serif" font-size="15" fill="#475569">alignment, stage-level diagnostics, and deterministic CI quality gates.</text>
+
+    <g transform="translate(0, 184)">
+      <rect x="0" y="0" width="136" height="30" rx="15" fill="#FFFFFF" stroke="#CBD5E1" />
+      <circle cx="16" cy="15" r="4" fill="#0D9488" />
+      <text x="28" y="19.5" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" fill="#1E293B">Zero-API Core</text>
+
+      <rect x="148" y="0" width="178" height="30" rx="15" fill="#FFFFFF" stroke="#CBD5E1" />
+      <circle cx="164" cy="15" r="4" fill="#2563EB" />
+      <text x="176" y="19.5" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" fill="#1E293B">Unicode Span Diff</text>
+
+      <rect x="338" y="0" width="150" height="30" rx="15" fill="#FFFFFF" stroke="#CBD5E1" />
+      <circle cx="354" cy="15" r="4" fill="#E11D48" />
+      <text x="366" y="19.5" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" fill="#1E293B">Exit Codes 0–4</text>
+    </g>
+
+    <text x="2" y="252" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" fill="#334155">$ uv tool install retrivellum &amp;&amp; retrivellum demo</text>
+  </g>
+
+  <!-- Right: Animated Source-Span Diff Card -->
+  <g transform="translate(612, 42)">
+    <rect x="0" y="0" width="532" height="296" rx="14" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5" />
+    <rect x="0" y="0" width="532" height="38" rx="14" fill="#F8FAFC" />
+    <rect x="0" y="24" width="532" height="14" fill="#F8FAFC" />
+    <line x1="0" y1="38" x2="532" y2="38" stroke="#E2E8F0" />
+    <circle cx="18" cy="19" r="5" fill="#E11D48" />
+    <circle cx="34" cy="19" r="5" fill="#D97706" />
+    <circle cx="50" cy="19" r="5" fill="#0D9488" />
+    <text x="72" y="23" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" fill="#334155">q001 · refund-policy [96, 185)</text>
+    <rect x="434" y="9" width="84" height="20" rx="10" fill="#FFE4E6" stroke="#E11D48" stroke-width="1" class="hl-alert" />
+    <text x="449" y="23" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="700" fill="#BE123C">FAIL · 1</text>
+
+    <text x="20" y="66" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" fill="#475569">BASELINE (hybrid · chunk=260 · cov=1.00)</text>
+    <rect x="20" y="76" width="492" height="36" rx="7" fill="#F8FAFC" stroke="#CBD5E1" />
+    <rect x="96" y="83" width="286" height="22" rx="4" fill="#DBEAFE" stroke="#2563EB" stroke-width="1.5" />
+    <text x="108" y="98" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" fill="#1E3A8A">chunk#0 [96, 185) · rank 1 · 100% span</text>
+
+    <path d="M168 112 L135 148 M290 112 L310 148" stroke="url(#hl-line)" stroke-width="2" class="hl-flow" />
+
+    <rect x="18" y="122" width="356" height="19" rx="4" fill="#FFFFFF" />
+    <text x="20" y="136" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" fill="#475569">CANDIDATE RETRIEVAL (vector · chunk=120 · split)</text>
+    <rect x="20" y="148" width="492" height="36" rx="7" fill="#F8FAFC" stroke="#CBD5E1" />
+    <rect x="64" y="155" width="144" height="22" rx="4" fill="#CCFBF1" stroke="#0D9488" stroke-width="1.5" />
+    <text x="74" y="170" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" fill="#115E59">c#1 [96,145)</text>
+    <rect x="220" y="155" width="144" height="22" rx="4" fill="#CCFBF1" stroke="#0D9488" stroke-width="1.5" />
+    <text x="230" y="170" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" fill="#115E59">c#2 [140,185)</text>
+    <text x="380" y="170" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" fill="#0F766E">split (1->2)</text>
+
+    <path d="M214 184 L214 218" stroke="#E11D48" stroke-width="2" class="hl-flow" />
+    <text x="20" y="208" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" fill="#BE123C">POST-RERANK STAGE (reranker_induced_evidence_removal)</text>
+    <rect x="20" y="218" width="492" height="58" rx="8" fill="#FFF1F2" stroke="#E11D48" stroke-width="1.2" class="hl-alert" />
+    <text x="34" y="241" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" fill="#881337">Observed: refund-policy present in retrieved_candidates,</text>
+    <text x="34" y="260" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" fill="#BE123C">          dropped in reranked_candidates (cov 1.00 -> 0.00)</text>
+  </g>
+</svg>
