@@ -87,11 +87,11 @@ jobs:
           TAG_NAME: ${{ inputs.release_tag || github.ref_name }}
         run: |
           if gh release view "${TAG_NAME}" --repo "${{ github.repository }}" >/dev/null 2>&1; then
-            gh release upload "${TAG_NAME}" release-bundle/* \
+            gh release upload "${TAG_NAME}" release-bundle/dist/* release-bundle/release-extras/* \
               --repo "${{ github.repository }}" \
               --clobber
           else
-            gh release create "${TAG_NAME}" release-bundle/* \
+            gh release create "${TAG_NAME}" release-bundle/dist/* release-bundle/release-extras/* \
               --repo "${{ github.repository }}" \
               --title "Retrivellum ${TAG_NAME}" \
               --generate-notes
