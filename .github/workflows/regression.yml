@@ -1,0 +1,89 @@
+name: RAG Regression Gate
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: regression-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  offline-regression-gate:
+    name: Offline RAG regression & demo gate
+    runs-on: ubuntu-latest
+    env:
+      RETRIVELLUM_OFFLINE: "true"
+      RETRIVELLUM_ALLOW_PAID_INFERENCE: "false"
+      RETRIVELLUM_REDACT_SECRETS: "true"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+          cache-dependency-glob: "uv.lock"
+
+      - name: Install locked dependencies
+        run: uv sync --locked --python 3.12
+
+      - name: Validate synthetic evaluation dataset
+        run: |
+          uv run retrivellum dataset validate datasets/synthetic/dataset.jsonl \
+            --corpus datasets/synthetic/corpus.jsonl
+
+      - name: Run accepted baseline and candidate offline pipelines
+        run: |
+          mkdir -p .retrivellum/ci
+          uv run retrivellum run --config examples/baseline/config.yaml --output .retrivellum/ci/baseline.json
+          uv run retrivellum run --config examples/candidate/config.yaml --output .retrivellum/ci/candidate.json
+
+      - name: Verify passing gate on accepted baseline
+        run: |
+          uv run retrivellum gate \
+            --policy retrivellum.example.yaml \
+            --baseline .retrivellum/ci/baseline.json \
+            --candidate .retrivellum/ci/baseline.json \
+            --dataset datasets/synthetic/dataset.jsonl \
+            --report-html .retrivellum/ci/baseline-gate-report.html \
+            --report-md .retrivellum/ci/baseline-gate-summary.md
+          cat .retrivellum/ci/baseline-gate-summary.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Verify intentional regression fixture triggers exit code 1
+        shell: bash
+        run: |
+          set +e
+          uv run retrivellum gate \
+            --policy retrivellum.example.yaml \
+            --baseline .retrivellum/ci/baseline.json \
+            --candidate .retrivellum/ci/candidate.json \
+            --dataset datasets/synthetic/dataset.jsonl \
+            --report-html .retrivellum/ci/demo-regression-report.html \
+            --report-md .retrivellum/ci/demo-regression-summary.md
+          code=$?
+          set -e
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          cat .retrivellum/ci/demo-regression-summary.md >> "$GITHUB_STEP_SUMMARY"
+          if [ "$code" -ne 1 ]; then
+            echo "Expected regression gate exit code 1 on degraded candidate, got $code"
+            exit 1
+          fi
+
+      - name: Upload sanitized HTML regression reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: retrivellum-regression-reports
+          path: |
+            .retrivellum/ci/baseline-gate-report.html
+            .retrivellum/ci/demo-regression-report.html
+          retention-days: 14
