@@ -1,0 +1,99 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-verify:
+    name: Build, checksum, and verify clean wheel installation
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout tag
+        uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+          cache-dependency-glob: "uv.lock"
+
+      - name: Run locked quality checks
+        run: |
+          uv sync --locked --python 3.12
+          uv run --python 3.12 ruff check .
+          uv run --python 3.12 ruff format --check .
+          uv run --python 3.12 pyright
+          uv run --python 3.12 pytest
+
+      - name: Build sdist and wheel
+        run: uv build
+
+      - name: Verify clean isolated wheel install and offline demo
+        run: |
+          WHEEL_PATH=$(ls dist/retrivellum-*.whl | head -n 1)
+          uv venv /tmp/clean-venv --python 3.12
+          uv pip install --python /tmp/clean-venv/bin/python "$WHEEL_PATH"
+          mkdir -p /tmp/demo-out
+          (cd /tmp/demo-out && /tmp/clean-venv/bin/retrivellum --version)
+          (cd /tmp/demo-out && /tmp/clean-venv/bin/retrivellum demo --output-dir /tmp/demo-out)
+          cp /tmp/demo-out/retrivellum-demo-report.html dist/retrivellum-demo-report.html
+
+      - name: Generate SHA-256 checksums
+        working-directory: dist
+        run: sha256sum * > SHA256SUMS.txt
+
+      - name: Upload release artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: retrivellum-release-artifacts
+          path: dist/*
+
+  github-release:
+    name: Publish GitHub Release
+    needs: build-and-verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Download release artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: retrivellum-release-artifacts
+          path: dist
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" dist/* \
+            --title "Retrivellum ${GITHUB_REF_NAME}" \
+            --generate-notes
+
+  pypi-publish:
+    name: Publish to PyPI (Trusted Publishing)
+    needs: build-and-verify
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/p/retrivellum
+    permissions:
+      id-token: write
+
+    steps:
+      - name: Download release artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: retrivellum-release-artifacts
+          path: dist
+
+      - name: Publish distributions to PyPI
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          packages-dir: dist
