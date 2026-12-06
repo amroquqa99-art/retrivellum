@@ -4,6 +4,12 @@ on:
   push:
     tags:
       - "v*"
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Release tag name (e.g. v0.1.0)"
+        required: false
+        default: "v0.1.0"
 
 permissions:
   contents: read
@@ -14,7 +20,7 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout tag
+      - name: Checkout ref
         uses: actions/checkout@v4
 
       - name: Install uv
@@ -39,20 +45,27 @@ jobs:
           WHEEL_PATH=$(ls dist/retrivellum-*.whl | head -n 1)
           uv venv /tmp/clean-venv --python 3.12
           uv pip install --python /tmp/clean-venv/bin/python "$WHEEL_PATH"
-          mkdir -p /tmp/demo-out
+          mkdir -p /tmp/demo-out release-extras
           (cd /tmp/demo-out && /tmp/clean-venv/bin/retrivellum --version)
           (cd /tmp/demo-out && /tmp/clean-venv/bin/retrivellum demo --output-dir /tmp/demo-out)
-          cp /tmp/demo-out/retrivellum-demo-report.html dist/retrivellum-demo-report.html
+          cp /tmp/demo-out/retrivellum-demo-report.html release-extras/retrivellum-demo-report.html
 
       - name: Generate SHA-256 checksums
-        working-directory: dist
-        run: sha256sum * > SHA256SUMS.txt
+        run: sha256sum dist/* release-extras/* > release-extras/SHA256SUMS.txt
 
-      - name: Upload release artifacts
+      - name: Upload Python distributions
+        uses: actions/upload-artifact@v4
+        with:
+          name: retrivellum-python-dists
+          path: dist/*
+
+      - name: Upload full release bundle
         uses: actions/upload-artifact@v4
         with:
           name: retrivellum-release-artifacts
-          path: dist/*
+          path: |
+            dist/*
+            release-extras/*
 
   github-release:
     name: Publish GitHub Release
@@ -66,16 +79,23 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: retrivellum-release-artifacts
-          path: dist
+          path: release-bundle
 
-      - name: Create GitHub Release
+      - name: Create or update GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG_NAME: ${{ inputs.release_tag || github.ref_name }}
         run: |
-          gh release create "${GITHUB_REF_NAME}" dist/* \
-            --repo "${{ github.repository }}" \
-            --title "Retrivellum ${GITHUB_REF_NAME}" \
-            --generate-notes
+          if gh release view "${TAG_NAME}" --repo "${{ github.repository }}" >/dev/null 2>&1; then
+            gh release upload "${TAG_NAME}" release-bundle/* \
+              --repo "${{ github.repository }}" \
+              --clobber
+          else
+            gh release create "${TAG_NAME}" release-bundle/* \
+              --repo "${{ github.repository }}" \
+              --title "Retrivellum ${TAG_NAME}" \
+              --generate-notes
+          fi
 
   pypi-publish:
     name: Publish to PyPI (Trusted Publishing)
@@ -88,13 +108,14 @@ jobs:
       id-token: write
 
     steps:
-      - name: Download release artifacts
+      - name: Download Python distributions
         uses: actions/download-artifact@v4
         with:
-          name: retrivellum-release-artifacts
-          path: dist
+          name: retrivellum-python-dists
+          path: pypi-dist
 
       - name: Publish distributions to PyPI
         uses: pypa/gh-action-pypi-publish@release/v1
         with:
-          packages-dir: dist
+          packages-dir: pypi-dist
+          skip-existing: true
